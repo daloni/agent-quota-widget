@@ -1,5 +1,7 @@
 package dev.daloni.aqw.app.ui
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -12,11 +14,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.daloni.aqw.app.AqwApplication
+import dev.daloni.aqw.app.R
 import dev.daloni.aqw.app.data.*
 import dev.daloni.aqw.app.ui.agent.AgentSetupScreen
 import dev.daloni.aqw.app.ui.home.HomeScreen
@@ -25,6 +31,7 @@ import dev.daloni.aqw.app.ui.remote.RemoteSetupScreen
 import dev.daloni.aqw.app.ui.settings.SettingsScreen
 import dev.daloni.aqw.app.ui.theme.AqwTheme
 import dev.daloni.aqw.model.AgentId
+import dev.daloni.aqw.widget.QuotaWidgetReceiver
 import dev.daloni.aqw.widget.WidgetState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -65,7 +72,14 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Content() {
         val container = (application as AqwApplication).container
-        val settings by container.settings.settings.collectAsStateWithLifecycle(AppSettings())
+        val loadedSettings: AppSettings? by container.settings.settings.collectAsStateWithLifecycle(null)
+        val settings = loadedSettings ?: AppSettings()
+        val unconfigured = settings.remote == null && settings.modes.values.all { it == AgentMode.OFF }
+        var directSelected by rememberSaveable { mutableStateOf(false) }
+        val widgetManager = getSystemService(AppWidgetManager::class.java)
+        val pinWidget: (() -> Unit)? = if (widgetManager?.isRequestPinAppWidgetSupported == true) {
+            { widgetManager.requestPinAppWidget(ComponentName(this, QuotaWidgetReceiver::class.java), null, null) }
+        } else null
         val widget by container.widgetState.collectAsStateWithLifecycle(WidgetState())
         val snapshot by container.repository.snapshot.collectAsStateWithLifecycle(null)
         val home = remember { HomeViewModel(this@MainActivity) }
@@ -88,7 +102,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        BackHandler(current != Screen.Home) { navigate(Screen.Home) }
+        BackHandler(current != Screen.Home || (unconfigured && directSelected)) {
+            if (current == Screen.Home) directSelected = false else navigate(Screen.Home)
+        }
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -107,11 +123,22 @@ class MainActivity : ComponentActivity() {
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 when (current) {
-                    Screen.Home -> HomeScreen(
-                        registry = container.registry, state = widget, snapshot = snapshot, settings = settings,
-                        onAgent = { navigate(Screen.Agent(it)) }, onPair = { navigate(Screen.Remote) },
-                        refreshing = refreshing, onRefresh = home::refresh,
-                    )
+                    Screen.Home -> when {
+                        loadedSettings == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                        unconfigured && !directSelected -> Column(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(stringResource(R.string.onboarding_summary), style = MaterialTheme.typography.bodyLarge)
+                            Button(onClick = { navigate(Screen.Remote) }) { Text(stringResource(R.string.connect_mac)) }
+                            OutlinedButton(onClick = { directSelected = true }) { Text(stringResource(R.string.direct_mode)) }
+                        }
+                        else -> HomeScreen(
+                            registry = container.registry, state = widget, snapshot = snapshot, settings = settings,
+                            onAgent = { navigate(Screen.Agent(it)) }, onPair = { navigate(Screen.Remote) },
+                            refreshing = refreshing, onRefresh = home::refresh, onPinWidget = pinWidget,
+                        )
+                    }
                     is Screen.Agent -> {
                         val provider = container.registry[current.id]
                         if (provider != null) key(provider.id) {

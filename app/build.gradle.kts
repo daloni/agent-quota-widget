@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.glance.appwidget)
+    implementation(libs.google.code.scanner)
     implementation(libs.work.runtime.ktx)
     implementation(libs.datastore)
     implementation(libs.datastore.preferences)

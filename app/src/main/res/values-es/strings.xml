@@ -1,0 +1,11 @@
+<resources>
+    <string name="onboarding_summary">Consulta tus cuotas de Claude Code y Codex en la pantalla de inicio de Android. Elige cómo obtener los datos.</string>
+    <string name="connect_mac">Conectar con el Mac (recomendado)</string>
+    <string name="direct_mode">Modo directo (sin Mac)</string>
+    <string name="pairing_instructions">Ejecuta aqw-collector setup o aqw-collector pair en el Mac. Escanea el código QR o pega el enlace de emparejado.</string>
+    <string name="scan_qr">Escanear QR</string>
+    <string name="scanner_unavailable">El escáner QR no está disponible. Pega el enlace de emparejado abajo.</string>
+    <string name="pairing_link">Enlace de emparejado</string>
+    <string name="widget_hint">Añade Agent Quota desde el selector de widgets del launcher para ver tus cuotas en la pantalla de inicio.</string>
+    <string name="add_widget">Añadir widget</string>
+</resources>

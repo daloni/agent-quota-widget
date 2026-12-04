@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import dev.daloni.aqw.app.R
 import dev.daloni.aqw.app.data.AgentMode
 import dev.daloni.aqw.app.data.AppSettings
 import dev.daloni.aqw.model.AgentId
@@ -31,6 +33,7 @@ internal fun HomeScreen(
     onPair: () -> Unit,
     refreshing: Boolean,
     onRefresh: () -> Unit,
+    onPinWidget: (() -> Unit)?,
 ) {
     val rows = state.rows.associateBy { it.agentName }
     val quotas = snapshot?.agents.orEmpty().associateBy { it.agentId }
@@ -40,6 +43,18 @@ internal fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(state.updatedText.ifEmpty { "Choose a data source" }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     TextButton(onClick = onRefresh) { Text("Refresh") }
+                }
+            }
+            if (settings.remote != null) {
+                item {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.widget_hint))
+                            if (onPinWidget != null) {
+                                OutlinedButton(onClick = onPinWidget) { Text(stringResource(R.string.add_widget)) }
+                            }
+                        }
+                    }
                 }
             }
             items(registry.all, key = { it.id.value }) { provider ->

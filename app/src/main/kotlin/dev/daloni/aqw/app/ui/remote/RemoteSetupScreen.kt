@@ -7,6 +7,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import dev.daloni.aqw.app.R
 import dev.daloni.aqw.app.ui.agent.ClearClipboardOption
 import dev.daloni.aqw.app.ui.agent.SecretField
 import dev.daloni.aqw.provider.Secret
@@ -15,6 +23,12 @@ import dev.daloni.aqw.snapshot.SinkCoordinates
 
 @Composable
 internal fun RemoteSetupScreen(initial: String, onSave: (PairingUri, Secret?, Boolean) -> Unit) {
+    val context = LocalContext.current
+    val hasPlayServices = remember(context) {
+        GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+    }
+    var scanning by remember { mutableStateOf(false) }
+    var scannerFailed by remember { mutableStateOf(false) }
     var pairingText by remember { mutableStateOf(initial) }
     var manual by remember { mutableStateOf(false) }
     var type by remember { mutableStateOf("Gist") }
@@ -44,8 +58,28 @@ internal fun RemoteSetupScreen(initial: String, onSave: (PairingUri, Secret?, Bo
             if (key.isNotBlank()) OutlinedTextField(kid, { kid = it }, Modifier.fillMaxWidth(),
                 label = { Text("Encryption key ID") }, singleLine = true)
         } else {
-            Text("Run aqw-collector pair on your Mac and paste the aqw://pair link here.")
-            SecretField(pairingText, { pairingText = it }, "Pairing link")
+            Text(stringResource(R.string.pairing_instructions))
+            if (hasPlayServices) {
+                OutlinedButton(enabled = !scanning, onClick = {
+                    scanning = true
+                    scannerFailed = false
+                    problem = false
+                    val options = GmsBarcodeScannerOptions.Builder()
+                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                        .enableAutoZoom()
+                        .build()
+                    GmsBarcodeScanning.getClient(context, options).startScan()
+                        .addOnSuccessListener { barcode ->
+                            val link = barcode.rawValue.orEmpty()
+                            problem = PairingUri.parse(link) == null
+                            if (!problem) pairingText = link
+                        }
+                        .addOnFailureListener { scannerFailed = true }
+                        .addOnCompleteListener { scanning = false }
+                }) { Text(stringResource(R.string.scan_qr)) }
+            }
+            if (!hasPlayServices || scannerFailed) Text(stringResource(R.string.scanner_unavailable))
+            SecretField(pairingText, { pairingText = it; problem = false }, stringResource(R.string.pairing_link))
         }
         SecretField(token, { token = it }, "Read access token (optional)")
         ClearClipboardOption(clearClipboard, { clearClipboard = it })

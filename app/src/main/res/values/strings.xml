@@ -1,1 +1,12 @@
-<resources><string name="app_name">Agent Quota</string></resources>
+<resources>
+    <string name="app_name" translatable="false">Agent Quota</string>
+    <string name="onboarding_summary">See your Claude Code and Codex quotas on your Android home screen. Choose how to get your quota data.</string>
+    <string name="connect_mac">Connect to your Mac (recommended)</string>
+    <string name="direct_mode">Direct mode (no Mac)</string>
+    <string name="pairing_instructions">Run aqw-collector setup or aqw-collector pair on your Mac, then scan the QR code or paste the pairing link.</string>
+    <string name="scan_qr">Scan QR</string>
+    <string name="scanner_unavailable">QR scanning is unavailable. Paste the pairing link below.</string>
+    <string name="pairing_link">Pairing link</string>
+    <string name="widget_hint">Add Agent Quota from your launcher’s widget picker to see your quotas on the home screen.</string>
+    <string name="add_widget">Add widget</string>
+</resources>
