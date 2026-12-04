@@ -1,0 +1,4 @@
+{"event":"open"}
+{"event":"message","message":"older"}
+{"event":"message","message":"latest"}
+{"event":"keepalive"}
