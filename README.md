@@ -1,46 +1,49 @@
 # Agent Quota Widget
 
-An Android home-screen widget for Claude Code and OpenAI Codex subscription usage. See the short and weekly windows, model-specific limits when available, and when each window resets.
+[![Build](https://github.com/daloni/agent-quota-widget/actions/workflows/ci.yml/badge.svg)](https://github.com/daloni/agent-quota-widget/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/daloni/agent-quota-widget)](https://github.com/daloni/agent-quota-widget/releases/latest)
+[Leer en español](README.es.md)
 
-**Screenshots** · Android home-screen widget and settings previews are pending.
+See your Claude Code and OpenAI Codex subscription quotas on your Android home screen. The widget shows how much you have left, when each window resets, and model-specific limits when available. Resize it to show more windows.
 
-## Install on Android
+## Quick start
 
-Requires Android 8.0 (API 26) or later. Download the APK from [GitHub Releases](https://github.com/daloni/agent-quota-widget/releases) once a release is available. To install a local debug build with Android SDK Platform Tools:
+1. **Install the Android app.** On Android 8.0 or later, download and open the APK from [GitHub Releases](https://github.com/daloni/agent-quota-widget/releases/latest). If Android asks, allow installs from the app that opened the APK. For automatic updates from GitHub Releases, add the [repository](https://github.com/daloni/agent-quota-widget) to [Obtainium](https://obtainium.imranr.dev/).
+2. **Set up the Mac collector.** In Terminal, run the installer. It includes Java for Apple Silicon and Intel Macs and starts `aqw-collector setup`. The assistant checks your credentials, guides you through choosing a destination, shows a pairing QR code, publishes the first snapshot and schedules updates every 10 minutes while you are logged in.
 
-```sh
-./gradlew :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/daloni/agent-quota-widget/main/scripts/install-collector.sh | bash
+   ```
 
-Open **Agent Quota** to configure your source. On the home screen, open your launcher's widget picker and add **Agent Quota**. The widget shows more windows as you resize it. Refresh from the app or the widget. Android normally schedules a refresh about every 15 minutes while connected.
+3. **Pair and add the widget.** Open Agent Quota and choose **Connect to your Mac (recommended)** → **Scan QR**. You can also use your phone camera or paste the `aqw://pair` link. Tap **Save collector**, then **Add widget** if available. Otherwise, touch and hold your home screen, open **Widgets**, and add **Agent Quota**.
 
-## Direct mode
+## Direct mode (no Mac)
 
-1. Open an agent's setup screen. For Claude, select **Sign in with Claude** and paste the authorization code from your browser. You can also paste supported credential JSON or enter credentials individually.
-2. For Codex, paste your ChatGPT subscription credential JSON or enter the access token and optional account ID. The default read-only mode uses the access token until it expires. Choose **Take ownership** only for independent credentials reserved for the phone. Rotating a copied refresh token can invalidate the original CLI login.
-3. Save and refresh. Direct credentials are encrypted on Android using Tink and Android Keystore.
+Choose **Direct mode (no Mac)** and select an agent. For Claude, use **Sign in with Claude** or import supported credential JSON. For Codex, import your ChatGPT subscription credentials or enter the access token and optional account ID. The default read-only mode uses the Codex access token until it expires. Choose **Take ownership** only for independent credentials reserved for the phone. Rotating a copied refresh token can invalidate the original CLI login. Save your changes and add the widget from your launcher.
 
-## Mac collector mode
+## Privacy and security
 
-1. Build or download `aqw-collector-all.jar`. Use Java 21 and run `doctor` in your Mac terminal to check the local sources. If macOS prompts for Keychain access, choose **Always Allow**.
-2. Configure a Gist using `sink gist --create`, then run `pair` to generate an encrypted pairing link. In the app, select **Pair Mac collector** and paste the link.
-3. Run `install-agent --interval 10m` to publish on a schedule while logged in. Use the per-agent setup to mix collector and direct modes.
+- In collector mode, the Mac publishes quota percentages, reset times and related status metadata. Agent tokens are used from the Mac to authenticate with their providers. The app and snapshot destination never receive them. A Gist write token stays on the Mac and is sent only to GitHub.
+- Gist and ntfy require AES-256-GCM encrypted snapshots. A secret Gist is unlisted and anyone with its ID can retrieve the ciphertext. Keep the pairing QR and link private because they contain the decryption key.
+- In direct mode, Android stores credentials encrypted with a key protected by Android Keystore.
+- This independent project uses unofficial consumer APIs that can change or stop working. It is unaffiliated with Anthropic and OpenAI.
 
-Commands, HTTP and ntfy setup, key rotation, and troubleshooting are in the [collector guide](docs/COLLECTOR.md). The collector leaves borrowed credentials in their original stores and publishes quota data. Keep pairing links private because they contain an encryption key.
+## Troubleshooting
+
+- **QR scanner unavailable** · Paste the pairing link in the app. In the Mac terminal, `aqw-collector pair --uri-only` prints it again.
+- **Missing or stale quotas** · Run `aqw-collector doctor`, then `aqw-collector once`. Open the relevant coding CLI to renew borrowed credentials. For Claude, `aqw-collector login claude` gives the collector an independent session.
+- **Collector command not found** · Add `~/.local/bin` to your PATH or run `~/.local/bin/aqw-collector` directly.
+- See the [collector guide](docs/COLLECTOR.md) for other destinations, logs and removal.
 
 ## Development
 
-Use Java 21, Android SDK Platform 36, and Android Build Tools 36.0.0. Set the SDK location with `ANDROID_HOME` or `sdk.dir` in the ignored `local.properties`.
+Use Java 21, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME` or put `sdk.dir` in your local `local.properties`.
 
 ```sh
-./gradlew build :collector:shadowJar
+./gradlew build :app:assembleDebug :app:assembleRelease :collector:shadowJar
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-To add an agent, implement the provider contract and register it in `BuiltInProviders.all`. See the [provider checklist](docs/ARCHITECTURE.md#51-how-to-add-a-new-agent-checklist) and [contribution guide](CONTRIBUTING.md).
-
-## Unofficial APIs
-
-This independent project uses undocumented consumer endpoints. Providers can change or restrict them at any time. It is not affiliated with Anthropic or OpenAI.
+See the [new agent checklist](docs/ARCHITECTURE.md#51-how-to-add-a-new-agent-checklist), [contribution guide](CONTRIBUTING.md) and [release guide](docs/RELEASING.md).
 
 [MIT license](LICENSE)

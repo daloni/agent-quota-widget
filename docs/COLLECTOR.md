@@ -1,21 +1,26 @@
 # macOS collector
 
-## Install and check sources
-
-Install Java 21. Download the collector JAR from a release once published, or run `./gradlew :collector:shadowJar` from the repository. The commands below assume the locally built JAR.
+## Install and set up
 
 ```sh
-java -jar collector/build/libs/aqw-collector-all.jar --help
-java -jar collector/build/libs/aqw-collector-all.jar doctor
+curl -fsSL https://raw.githubusercontent.com/daloni/agent-quota-widget/main/scripts/install-collector.sh | bash
 ```
 
-Run `doctor` interactively in your Mac GUI session. When macOS prompts to let the `security` process read the Claude Code item, choose **Always Allow**. Claude Code can reset those Keychain permissions when it rewrites the item. Run `doctor` again to grant access if this happens. For an independent Claude session, use `login claude` and paste the authorization code when prompted.
+The installer selects Apple Silicon or Intel, downloads the latest GitHub release, verifies its SHA-256 checksum, and installs the collector and its Java runtime in `~/.local/share/aqw-collector/`. It links `~/.local/bin/aqw-collector`. Add that directory to your PATH or use the full path to the command. Rerunning the installer switches to the verified new version and keeps your configuration. Set `AQW_VERSION=vX.Y.Z` on the installer to choose a release, or set `AQW_NO_SETUP=1` to install without prompts. When testing a local build, set `AQW_TARBALL` to the archive and place its `SHA256SUMS` next to it, or set `AQW_SHA256SUMS` to the manifest path.
+
+With a terminal available, the installer starts `aqw-collector setup`. You can rerun it to keep a reachable destination and reuse the pairing key. It checks credentials, offers an independent Claude sign-in, configures Gist or ntfy, prints the QR code, publishes the first snapshot and installs the macOS LaunchAgent.
+
+On Linux, the installer selects the universal release JAR and uses Java 21 from `JAVA_HOME` or PATH. To run the universal JAR manually, prefix commands with `java -jar aqw-collector-X.Y.Z.jar`. For local builds run `./gradlew :collector:shadowJar` and use `collector/build/libs/aqw-collector-all.jar`.
+
+## Check sources manually
+
+Run `aqw-collector doctor` in your Mac GUI session. When macOS prompts to let the `security` process read the Claude Code item, choose **Always Allow**. Claude Code can reset these Keychain permissions when it rewrites the item. Run `doctor` again to grant access if this happens. For an independent Claude session, use `aqw-collector login claude` and paste the authorization code at the hidden prompt.
 
 The collector checks for its own Claude credentials before the Claude Code Keychain item and the Claude credential file. It reads the local Codex subscription credential file in read-only mode. If an access token expires, run the corresponding coding CLI and let it update its own credentials. API-key sessions have no ChatGPT subscription quota.
 
 ## Choose a sink
 
-Prefix these commands with `java -jar collector/build/libs/aqw-collector-all.jar`.
+Run these subcommands with `aqw-collector`.
 
 | Sink | Configure |
 | --- | --- |
@@ -27,17 +32,27 @@ Secret Gists are unlisted and readable by anyone who knows the ID. Public ntfy t
 
 ## Pair an Android device
 
-Run `pair` to print a terminal QR code and an `aqw://pair` link. Paste the link into **Pair Mac collector** or open it with Agent Quota on the phone. `pair --uri-only` skips the terminal QR. Keep the link and QR private. To replace the current encryption key, run `pair --rotate-key`, pair the phone again, and publish a new snapshot.
+Run `pair` to print a terminal QR code and an `aqw://pair` link. Choose **Scan QR** on the pairing screen, paste the link there, or open it with Agent Quota on the phone. Confirm with **Save collector**. `pair --uri-only` skips the terminal QR. Keep the link and QR private. To replace the current encryption key, run `pair --rotate-key`, pair the phone again, and publish a new snapshot.
 
 Run `once` to publish on demand. `once --dry-run` fetches quotas and prints a normalized snapshot. Use `run --interval 10m` for a foreground loop.
 
 ## Install the LaunchAgent
 
 ```sh
-java -jar collector/build/libs/aqw-collector-all.jar install-agent --interval 10m
+aqw-collector install-agent --interval 10m
 ```
 
-The installer copies the JAR to `~/.local/share/aqw-collector/aqw-collector.jar` and registers `~/Library/LaunchAgents/dev.daloni.aqw.collector.plist` in your user session. It records the absolute path of the running Java installation. The minimum interval is five minutes. Run the same command after upgrading the JAR or moving Java. To remove the job, run `uninstall-agent`.
+The job runs in your logged-in user session using `~/Library/LaunchAgents/dev.daloni.aqw.collector.plist`. For an installed macOS bundle it points to the stable launcher, which finds the embedded runtime after upgrades. When run directly from a JAR, it copies the JAR into the install directory and records the absolute path of the Java executable. Run `install-agent` again if you upgrade from a manually installed JAR or move the Java installation it uses. The minimum interval is five minutes.
+
+## Uninstall
+
+Run `aqw-collector uninstall-agent` to stop only the scheduled job. To remove the job and installed files without sudo, run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/daloni/agent-quota-widget/main/scripts/uninstall-collector.sh | bash
+```
+
+The uninstall script retains configuration and stored credentials.
 
 ## Troubleshoot
 

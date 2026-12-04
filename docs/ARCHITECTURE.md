@@ -1,6 +1,6 @@
 # Architecture — agent-quota-widget
 
-> Status: design document (v1). Nothing here is implemented yet; see
+> This document describes the v1 design. See
 > [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the ordered build plan and
 > [PROVIDERS.md](PROVIDERS.md) for the upstream API details.
 
@@ -459,8 +459,8 @@ Why:
 - Upgrade path: GraalVM `native-image` for a single binary later (optional phase), without
   rewriting.
 
-Trade-off accepted: requires Java at runtime. `aqw-collector install-agent` writes a
-LaunchAgent that calls the absolute path of the JDK's `java`.
+macOS releases include a Java 21 runtime for each architecture. The universal JAR uses an external Java 21 installation.
+The LaunchAgent points to the installed bundle launcher or, for a standalone JAR, the absolute path of Java.
 
 CLI surface (Clikt):
 
@@ -468,6 +468,7 @@ CLI surface (Clikt):
 |---|---|
 | `aqw-collector once [--dry-run] [--print]` | One collection + publish. `--dry-run` prints the snapshot instead of publishing (tokens never printed). |
 | `aqw-collector run --interval 10m` | Foreground loop (for debugging; production uses launchd + `once`). |
+| `aqw-collector setup` | Guides credential checks, sink setup, pairing, initial publication and macOS scheduling. |
 | `aqw-collector doctor` | Checks which credential sources are readable, expiry times, sink reachability. Prints *presence* and expiry only, never values. |
 | `aqw-collector login claude` | Optional: OWNED Claude credential via PKCE manual-code flow, stored in the collector's own Keychain item. |
 | `aqw-collector sink gist --create` / `sink http --url ...` / `sink ntfy --topic ...` | Configure the sink. |
