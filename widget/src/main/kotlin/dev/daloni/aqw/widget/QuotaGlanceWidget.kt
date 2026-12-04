@@ -21,6 +21,7 @@ import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.*
+import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -88,12 +89,10 @@ class QuotaGlanceWidget : GlanceAppWidget() {
                         }
                     }
                 } else {
-                    Row(GlanceModifier.fillMaxWidth()) {
-                        state.rows.take(3).forEach { row ->
-                            Column(GlanceModifier.defaultWeight().padding(end = 4.dp)) {
-                                RowTitle(row)
-                                row.bars.forEach { QuotaBar(it, compact = false) }
-                            }
+                    LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                        state.rows.forEach { row ->
+                            item { RowTitle(row) }
+                            row.bars.forEach { bar -> item { QuotaBar(bar, compact = false) } }
                         }
                     }
                 }

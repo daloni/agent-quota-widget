@@ -4,6 +4,7 @@ import dev.daloni.aqw.model.*
 import dev.daloni.aqw.provider.*
 import kotlinx.coroutines.*
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 
 class DirectDataSource(
     private val registry: ProviderRegistry,
@@ -23,6 +24,9 @@ class DirectDataSource(
                 val now = clock.now()
                 val old = oldQuotas[provider.id]
                 if (old?.error?.retryAfter?.let { it > now } == true) return@async old
+                if (old != null && (old.error?.code == "invalid_grant" || now - old.fetchedAt < 5.minutes)) {
+                    return@async old
+                }
                 try {
                     val stored = vault.read(provider.id)
                     withTimeoutOrNull(30_000) {

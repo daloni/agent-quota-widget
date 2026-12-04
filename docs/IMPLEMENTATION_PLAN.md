@@ -45,6 +45,11 @@ Ground rules for the implementer:
 If any version fails to resolve, use the closest *older* stable patch and note it in the
 commit message — do not jump to alpha/beta/rc.
 
+Implementation compatibility for compileSdk 36: Compose BOM 2026.06.01 replaces
+2026.11.01 (Compose 1.13 requires API 37.1; the later 2026.08/09 BOMs require API 37).
+OkHttp and MockWebServer 5.4.0 replace 5.5.1 (OkHttp Android 5.5.x requires API 37).
+The SDK levels remain 36 / 36 / 26.
+
 ## Phase 0 — Machine setup & empty Gradle skeleton
 
 Machine state today: Android SDK at `~/Library/Android/sdk` with `platforms/android-36`,

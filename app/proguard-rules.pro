@@ -1,0 +1,5 @@
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+-keepclassmembers enum dev.daloni.aqw.model.QuotaStatus { public static final ** *; }
+-keepclassmembers enum dev.daloni.aqw.model.WindowKind { public static final ** *; }
+-keepclassmembers class **$$serializer { *; }
+-keep class com.google.crypto.tink.proto.** { *; }

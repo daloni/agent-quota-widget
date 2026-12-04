@@ -70,7 +70,7 @@ class RemoteSnapshotDataSource(
             plain(SnapshotCodec.decode(plaintext))
         }
         else -> {
-            if (result is DecodeResult.Plain && key() != null) {
+            if (result is DecodeResult.Plain && (kid != null || key() != null)) {
                 throw RemoteSnapshotException("remote_plaintext", "The paired collector returned an unencrypted snapshot.")
             }
             plain(result)
