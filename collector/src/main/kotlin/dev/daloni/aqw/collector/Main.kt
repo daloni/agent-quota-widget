@@ -92,6 +92,7 @@ private class Login(private val runtime: CollectorRuntime) : CliktCommand(name =
         runtime.exclusive {
             val credentials = runBlocking { login.exchange(session, code.reveal()) }
             runtime.secrets.putOwned(agent, credentials)
+            runtime.resetQuota(AgentId(agent))
         }
         echo("Saved independent Claude credentials.")
     }
@@ -221,9 +222,7 @@ internal class CollectorRuntime(
     fun once(dryRun: Boolean, print: Boolean, interval: Long? = null, output: (String) -> Unit) = exclusive {
         val configured = config.read()
         val settings = interval?.let { configured.copy(intervalSeconds = it) } ?: configured
-        val previous = if (Files.exists(lastSnapshot)) {
-            (SnapshotCodec.decode(Files.readAllBytes(lastSnapshot)) as? DecodeResult.Plain)?.snapshot
-        } else null
+        val previous = readLastSnapshot()
         val snapshot = runBlocking {
             val target = if (dryRun) null else settings.coordinates() ?: throw CliktError("Configure a snapshot sink first.")
             val value = collector.collect(settings, previous)
@@ -236,6 +235,17 @@ internal class CollectorRuntime(
             value
         }
         if (print) output(Redactor.redact(SnapshotCodec.encode(snapshot).decodeToString()))
+    }
+
+    private fun readLastSnapshot(): QuotaSnapshot? = if (Files.exists(lastSnapshot)) {
+        (SnapshotCodec.decode(Files.readAllBytes(lastSnapshot)) as? DecodeResult.Plain)?.snapshot
+    } else null
+
+    fun resetQuota(id: AgentId) {
+        val snapshot = readLastSnapshot() ?: return
+        writePrivateFile(lastSnapshot, SnapshotCodec.encode(snapshot.copy(
+            agents = snapshot.agents.filterNot { it.agentId == id },
+        )))
     }
 
     fun doctor(output: (String) -> Unit) {

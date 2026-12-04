@@ -9,6 +9,7 @@ import dev.daloni.aqw.provider.*
 import dev.daloni.aqw.snapshot.*
 import kotlinx.coroutines.*
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 
 internal class Collector(
     private val registry: ProviderRegistry,
@@ -34,7 +35,9 @@ internal class Collector(
             async(Dispatchers.IO) {
                 val now = clock.now()
                 val old = previous?.agents?.find { it.agentId == provider.id }
-                if (old?.error?.retryAfter?.let { it > now } == true) return@async old
+                if (old != null && (old.error?.retryAfter?.let { it > now } == true ||
+                        old.error?.code == "invalid_grant" || now - old.fetchedAt < 5.minutes)
+                ) return@async old
                 val quota = try {
                     val located = locate(provider.id)
                     if (located?.errorCode != null) {

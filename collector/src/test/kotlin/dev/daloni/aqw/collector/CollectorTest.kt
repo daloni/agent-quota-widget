@@ -27,7 +27,8 @@ class CollectorTest {
 
     @Test
     fun carriesWindowsForwardAndKeepsOtherAgents() = runTest {
-        val old = AgentQuota(AgentId.CLAUDE, "Claude", status = QuotaStatus.OK, windows = listOf(window), fetchedAt = now)
+        val old = AgentQuota(AgentId.CLAUDE, "Claude", status = QuotaStatus.OK, windows = listOf(window),
+            fetchedAt = Instant.parse("2026-12-04T17:50:00Z"))
         val collector = Collector(ProviderRegistry(listOf(
             provider(AgentId.CLAUDE) { throw IllegalStateException() },
             provider(AgentId.CODEX) {
@@ -52,6 +53,20 @@ class CollectorTest {
         val plain = SnapshotCrypto.decrypt(envelope, key)
         assertEquals(snapshot, assertIs<DecodeResult.Plain>(SnapshotCodec.decode(plain)).snapshot)
         assertFalse(plain.decodeToString().contains("FAKE"))
+    }
+
+    @Test
+    fun shortCadenceAndInvalidGrantSkipProvider() = runTest {
+        val previous = listOf(
+            AgentQuota(AgentId.CLAUDE, "Claude", status = QuotaStatus.AUTH_EXPIRED,
+                error = QuotaError("invalid_grant", "Sign in again."), fetchedAt = Instant.parse("2026-12-04T17:00:00Z")),
+            AgentQuota(AgentId.CODEX, "Codex", status = QuotaStatus.OK, windows = listOf(window), fetchedAt = now),
+        )
+        val registry = ProviderRegistry(previous.map { quota -> provider(quota.agentId) { error("Unexpected fetch") } })
+        val collector = Collector(registry, sinklessHttp, store(), emptyList(), clock)
+        val snapshot = QuotaSnapshot(generatedAt = now,
+            source = SnapshotSource(SourceKind.COLLECTOR, "aqw-collector/0.1.0"), agents = previous)
+        assertEquals(previous, collector.collect(CollectorConfig(), snapshot).agents)
     }
 
     @Test
