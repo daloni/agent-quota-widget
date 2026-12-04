@@ -39,6 +39,8 @@ fun main(args: Array<String>) {
         Sink().subcommands(Gist(runtime), Http(runtime), Ntfy(runtime)),
         Install(runtime), Uninstall(runtime),
     ).main(args)
+    // OkHttp keeps non-daemon threads alive for idle connections; exit explicitly so one-shot commands return.
+    kotlin.system.exitProcess(0)
 }
 
 private class Root : NoOpCliktCommand(name = "aqw-collector")
