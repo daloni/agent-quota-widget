@@ -26,6 +26,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import dev.daloni.aqw.widget.ui.QuotaBar
+import dev.daloni.aqw.widget.ui.QuotaLine
 
 class QuotaGlanceWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
@@ -62,13 +63,13 @@ class QuotaGlanceWidget : GlanceAppWidget() {
                     state.rows.take(3).forEach { row ->
                         Column(GlanceModifier.defaultWeight().padding(end = 3.dp)) {
                             val title = row.agentName.removeSuffix(" Code")
-                            val bar = row.bars.maxByOrNull { it.percent ?: -1.0 }
-                            Text(title, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 10.sp), maxLines = 1)
+                            Text(title, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold), maxLines = 1)
                             if (row.badge != null) {
                                 Text(row.badge, style = TextStyle(color = GlanceTheme.colors.tertiary, fontSize = 9.sp), maxLines = 1)
-                            } else if (bar != null) {
-                                QuotaBar(bar, compact = true, showLabel = false)
                             }
+                            // Session (5h) and weekly windows side by side as label + percent, no bars, to fit 1 cell high.
+                            row.bars.filterNot { it.scoped }.take(2).forEach { QuotaLine(it) }
                         }
                     }
                 }

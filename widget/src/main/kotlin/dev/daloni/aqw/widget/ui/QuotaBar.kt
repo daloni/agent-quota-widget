@@ -35,3 +35,20 @@ internal fun QuotaBar(bar: WidgetBar, compact: Boolean, showLabel: Boolean = tru
         }
     }
 }
+
+@Composable
+internal fun QuotaLine(bar: WidgetBar) {
+    val colors = GlanceTheme.colors
+    val used = bar.percent
+    val color = when {
+        bar.dimmed || used == null -> colors.onSurfaceVariant
+        used >= 90 -> colors.error
+        used >= 70 -> colors.tertiary
+        else -> colors.primary
+    }
+    Row(GlanceModifier.fillMaxWidth()) {
+        Text(bar.label, modifier = GlanceModifier.defaultWeight(),
+            style = TextStyle(color = colors.onSurfaceVariant, fontSize = 9.sp), maxLines = 1)
+        Text(used?.let { "${it.roundToInt()}%" } ?: "—", style = TextStyle(color = color, fontSize = 9.sp), maxLines = 1)
+    }
+}
