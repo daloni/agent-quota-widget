@@ -519,6 +519,10 @@ Tink usage: `AeadConfig.register()`; `AndroidKeysetManager.Builder().withSharedP
 If the keyset cannot be decrypted (Keystore wiped / restored device) → delete vault +
 keyset and surface "credentials lost, please re-add" (never crash).
 
+Implementation note: the vault wraps its Tink keyset directly with AndroidKeystoreKmsClient
+using the encrypted Tink reader and writer. This makes Keystore availability mandatory
+and prevents AndroidKeysetManager from falling back to a cleartext keyset.
+
 Acceptance: unit tests green (`./gradlew :datasource:direct:testDebugUnitTest
 :datasource:remote:testDebugUnitTest`); vault tests that need Keystore are
 `androidTest` (instrumented, optional) — JVM tests use an in-memory `CredentialVault`.

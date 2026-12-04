@@ -4,6 +4,8 @@ import dev.daloni.aqw.model.AgentQuota
 import dev.daloni.aqw.model.QuotaStatus
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
@@ -78,7 +80,7 @@ abstract class OAuthQuotaProvider : QuotaProvider {
     private suspend fun rotate(ctx: ProviderContext, credentials: ProviderCredentials): ProviderCredentials {
         check(ctx.credentials.ownership == CredentialOwnership.OWNED)
         val refreshed = refresh(ctx, credentials)
-        ctx.credentials.update(refreshed)
+        withContext(NonCancellable) { ctx.credentials.update(refreshed) }
         return refreshed
     }
 
