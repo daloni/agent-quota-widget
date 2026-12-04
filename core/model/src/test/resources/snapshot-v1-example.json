@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T18:00:05Z",
+  "source": {
+    "kind": "collector",
+    "producer": "aqw-collector/0.1.0",
+    "host": "mac",
+    "interval_seconds": 600
+  },
+  "agents": [
+    {
+      "agent_id": "claude",
+      "display_name": "Claude Code",
+      "plan": "max_20x",
+      "status": "ok",
+      "fetched_at": "2026-12-04T18:00:03Z",
+      "windows": [
+        {
+          "id": "session",
+          "kind": "session",
+          "label": "5h",
+          "used_percent": 37,
+          "resets_at": "2026-12-04T19:00:00Z",
+          "window_seconds": 18000
+        },
+        {
+          "id": "weekly",
+          "kind": "weekly",
+          "label": "Week",
+          "used_percent": 61,
+          "resets_at": "2026-12-09T08:00:00Z",
+          "window_seconds": 604800
+        },
+        {
+          "id": "weekly:opus",
+          "kind": "weekly_scoped",
+          "label": "Opus week",
+          "used_percent": 12,
+          "resets_at": "2026-12-09T08:00:00Z",
+          "window_seconds": 604800,
+          "scope": "Opus"
+        }
+      ]
+    },
+    {
+      "agent_id": "codex",
+      "display_name": "Codex",
+      "plan": "pro",
+      "status": "auth_expired",
+      "fetched_at": "2026-12-04T18:00:04Z",
+      "windows": [],
+      "error": {
+        "code": "borrowed_token_expired",
+        "message": "Codex token expired. Run codex once on the Mac to refresh it."
+      }
+    }
+  ]
+}
