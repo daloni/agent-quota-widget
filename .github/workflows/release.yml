@@ -1,0 +1,142 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - id: tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          [[ $TAG =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]
+          printf 'tag=%s\nversion=%s\n' "$TAG" "${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.version.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and verify signed APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          AQW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AQW_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AQW_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          AQW_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          umask 077
+          export AQW_KEYSTORE_FILE
+          AQW_KEYSTORE_FILE="$(mktemp "$RUNNER_TEMP/aqw-keystore.XXXXXXXX")"
+          trap 'rm -f -- "$AQW_KEYSTORE_FILE"' EXIT
+          printf '%s' "${ANDROID_KEYSTORE_BASE64:?Missing Android keystore}" | base64 --decode > "$AQW_KEYSTORE_FILE"
+          unset ANDROID_KEYSTORE_BASE64
+          : "${AQW_KEYSTORE_PASSWORD:?}" "${AQW_KEY_ALIAS:?}" "${AQW_KEY_PASSWORD:?}"
+          ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/agent-quota-widget-$AQW_VERSION.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  collector:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.version.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :collector:shadowJar
+      - name: Package native Java runtime and collector
+        env:
+          AQW_VERSION: ${{ needs.version.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          scripts/package-collector.sh "$AQW_VERSION"
+          test -s "dist/aqw-collector-$AQW_VERSION-macos-$ARCH.tar.gz"
+          if [[ $ARCH == arm64 ]]; then
+            cp collector/build/libs/aqw-collector-all.jar "dist/aqw-collector-$AQW_VERSION.jar"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collector-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [version, android, collector]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        working-directory: dist
+        run: |
+          assets=(
+            "agent-quota-widget-$VERSION.apk"
+            "aqw-collector-$VERSION.jar"
+            "aqw-collector-$VERSION-macos-arm64.tar.gz"
+            "aqw-collector-$VERSION-macos-x64.tar.gz"
+          )
+          sha256sum "${assets[@]}" > SHA256SUMS
+          gh release create "$TAG" --verify-tag --generate-notes "${assets[@]}" SHA256SUMS
