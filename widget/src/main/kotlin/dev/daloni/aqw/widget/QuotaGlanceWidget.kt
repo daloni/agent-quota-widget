@@ -28,7 +28,7 @@ import dev.daloni.aqw.widget.ui.QuotaBar
 import dev.daloni.aqw.widget.ui.QuotaLine
 
 class QuotaGlanceWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
+    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, MEDIUM_TALL, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val store = context.applicationContext as? WidgetStateStore
@@ -44,7 +44,9 @@ class QuotaGlanceWidget : GlanceAppWidget() {
     private companion object {
         val SMALL = DpSize(110.dp, 40.dp)
         val MEDIUM = DpSize(180.dp, 110.dp)
+        val MEDIUM_TALL = DpSize(180.dp, 180.dp) // e.g. a 2x2 cell widget: narrow but with vertical room
         val LARGE = DpSize(250.dp, 180.dp)
+        val LARGE_TEXT_MIN_HEIGHT = 160.dp
     }
 
     @Composable
@@ -73,19 +75,25 @@ class QuotaGlanceWidget : GlanceAppWidget() {
                     }
                 }
             } else {
+                val large = size.height >= LARGE_TEXT_MIN_HEIGHT
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(state.updatedText, modifier = GlanceModifier.defaultWeight(),
+                    Text(if (large) "% used · ${state.updatedText}" else state.updatedText, modifier = GlanceModifier.defaultWeight(),
                         style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp), maxLines = 1)
                     Text("Refresh", modifier = GlanceModifier.clickable(actionRunCallback<RefreshAction>()).padding(horizontal = 4.dp),
                         style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 11.sp), maxLines = 1)
                 }
                 // Agents side by side; each bar shows "% used" and its absolute reset time.
-                Row(GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
+                // With room to spare (2x2 and up) use bigger text and spread the bars over the full height.
+                Row(GlanceModifier.fillMaxWidth().defaultWeight().padding(top = 2.dp)) {
                     state.rows.take(3).forEach { row ->
-                        Column(GlanceModifier.defaultWeight().padding(end = 6.dp)) {
-                            RowTitle(row)
+                        Column(GlanceModifier.defaultWeight().fillMaxHeight().padding(end = 8.dp)) {
+                            RowTitle(row, large)
                             val bars = if (size == LARGE) row.bars else row.bars.filterNot { it.scoped }.take(2)
-                            bars.forEach { QuotaBar(it, compact = false) }
+                            bars.forEach { bar ->
+                                if (large) Spacer(GlanceModifier.defaultWeight())
+                                QuotaBar(bar, compact = false, large = large)
+                            }
+                            if (large) Spacer(GlanceModifier.defaultWeight())
                         }
                     }
                 }
@@ -94,9 +102,9 @@ class QuotaGlanceWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun RowTitle(row: WidgetRow) {
-        Text(row.agentName, style = TextStyle(color = GlanceTheme.colors.onSurface,
-            fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+    private fun RowTitle(row: WidgetRow, large: Boolean = false) {
+        Text(if (large) row.agentName.removeSuffix(" Code") else row.agentName, style = TextStyle(color = GlanceTheme.colors.onSurface,
+            fontSize = if (large) 15.sp else 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
         row.badge?.let {
             Text(it, style = TextStyle(color = GlanceTheme.colors.tertiary, fontSize = 10.sp), maxLines = 1)
         }

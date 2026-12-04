@@ -7,13 +7,14 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.layout.*
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import dev.daloni.aqw.widget.WidgetBar
 import kotlin.math.roundToInt
 
 @Composable
-internal fun QuotaBar(bar: WidgetBar, compact: Boolean, showLabel: Boolean = true) {
+internal fun QuotaBar(bar: WidgetBar, compact: Boolean, showLabel: Boolean = true, large: Boolean = false) {
     val colors = GlanceTheme.colors
     val used = bar.percent
     val color = when {
@@ -23,15 +24,26 @@ internal fun QuotaBar(bar: WidgetBar, compact: Boolean, showLabel: Boolean = tru
         else -> colors.primary
     }
     Column(GlanceModifier.fillMaxWidth().padding(bottom = if (compact) 2.dp else 4.dp)) {
-        Row(GlanceModifier.fillMaxWidth()) {
+        if (large) {
+            // Big layout: the header already says "% used", so show just the number, large and colored.
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Text(bar.label, modifier = GlanceModifier.defaultWeight(),
+                    style = TextStyle(color = colors.onSurfaceVariant, fontSize = 12.sp), maxLines = 1)
+                Text(used?.let { "${it.roundToInt()}%" } ?: "—",
+                    style = TextStyle(color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            }
+            Spacer(GlanceModifier.height(3.dp))
+        } else Row(GlanceModifier.fillMaxWidth()) {
             if (showLabel) Text(bar.label, modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = colors.onSurface, fontSize = 10.sp), maxLines = 1)
             Text(used?.let { "${it.roundToInt()}% used" } ?: "—", style = TextStyle(color = color, fontSize = 10.sp), maxLines = 1)
         }
         LinearProgressIndicator((used?.toFloat() ?: 0f) / 100f,
-            modifier = GlanceModifier.fillMaxWidth().height(3.dp), color = color, backgroundColor = colors.surfaceVariant)
+            modifier = GlanceModifier.fillMaxWidth().height(if (large) 6.dp else 3.dp),
+            color = color, backgroundColor = colors.surfaceVariant)
+        if (large) Spacer(GlanceModifier.height(3.dp))
         if (!compact && bar.resetText != null) {
-            Text(bar.resetText, style = TextStyle(color = colors.onSurfaceVariant, fontSize = 9.sp), maxLines = 1)
+            Text(bar.resetText, style = TextStyle(color = colors.onSurfaceVariant, fontSize = if (large) 11.sp else 9.sp), maxLines = 1)
         }
     }
 }
