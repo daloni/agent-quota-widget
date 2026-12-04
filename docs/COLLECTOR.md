@@ -19,11 +19,11 @@ Prefix these commands with `java -jar collector/build/libs/aqw-collector-all.jar
 
 | Sink | Configure |
 | --- | --- |
-| GitHub Gist | `sink gist --create` or `sink gist --id GIST_ID`. Enter a classic personal access token with the Gist scope at the hidden prompt. |
+| GitHub Gist | `sink gist --create` or `sink gist --id GIST_ID`. Enter a classic personal access token with the Gist scope at the hidden prompt. Pair before the first publication. |
 | HTTPS | `sink http --url https://example.com/quota.json`. Add `--authenticate` to enter a write token. The endpoint must accept PUT and serve the latest payload with GET. It can return ETags. |
-| ntfy | `sink ntfy --topic YOUR_TOPIC`, optionally with `--server https://ntfy.example.com` and `--authenticate`. Pair before the first publication to enable encryption. |
+| ntfy | `sink ntfy --topic YOUR_TOPIC`, optionally with `--server https://ntfy.example.com` and `--authenticate`. Pair before the first publication. |
 
-Secret Gists are unlisted and readable by anyone who knows the ID. Public ntfy topics are readable by name. Use encrypted pairing for both. Reader tokens, if needed, can be entered separately in the app.
+Secret Gists are unlisted and readable by anyone who knows the ID. Public ntfy topics are readable by name. The collector therefore refuses to publish to a Gist or ntfy until you run `pair`, so snapshots on those sinks are always encrypted. Reader tokens, if needed, can be entered separately in the app.
 
 ## Pair an Android device
 

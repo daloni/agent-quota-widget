@@ -225,10 +225,12 @@ internal class CollectorRuntime(
         val previous = readLastSnapshot()
         val snapshot = runBlocking {
             val target = if (dryRun) null else settings.coordinates() ?: throw CliktError("Configure a snapshot sink first.")
+            val pairing = target?.let { storedPairing(it) }
+            if (pairing == null && (target is SinkCoordinates.Gist || target is SinkCoordinates.Ntfy)) {
+                throw CliktError("Run pair to enable encryption before publishing to a Gist or ntfy.")
+            }
             val value = collector.collect(settings, previous)
             if (target != null) {
-                val pairing = storedPairing(target)
-                if (target is SinkCoordinates.Ntfy && pairing == null) throw CliktError("Run pair to enable encryption before using ntfy.")
                 writePrivateFile(lastSnapshot, SnapshotCodec.encode(value))
                 collector.publish(value, sink(target), pairing)
             }

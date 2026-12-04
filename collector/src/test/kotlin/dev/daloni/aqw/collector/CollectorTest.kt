@@ -70,6 +70,16 @@ class CollectorTest {
     }
 
     @Test
+    fun gistSinkRefusesToPublishUnencrypted() {
+        val path = folder.root.toPath()
+        val config = ConfigStore(path)
+        config.write(CollectorConfig(sink = "gist", gistId = "abc"))
+        val runtime = CollectorRuntime(home = path, config = config, secrets = store(), providerTransport = sinklessHttp)
+        val error = assertFailsWith<com.github.ajalt.clikt.core.CliktError> { runtime.once(dryRun = false, print = false) {} }
+        assertTrue(error.message.orEmpty().contains("pair"))
+    }
+
+    @Test
     fun configUsesPrivatePermissionsAndPairingPersists() {
         val path = folder.root.toPath()
         val config = ConfigStore(path)
