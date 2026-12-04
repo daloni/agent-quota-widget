@@ -1,0 +1,8 @@
+{
+  "rate_limit": {
+    "primary_window": {
+      "used_percent": 35,
+      "limit_window_seconds": 2592000
+    }
+  }
+}

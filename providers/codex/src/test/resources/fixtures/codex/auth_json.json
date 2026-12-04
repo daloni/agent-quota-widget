@@ -1,0 +1,7 @@
+{
+  "tokens": {
+    "access_token": "FAKE-access",
+    "refresh_token": "FAKE-refresh",
+    "id_token": "FAKE-id"
+  }
+}

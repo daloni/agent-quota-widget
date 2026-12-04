@@ -17,6 +17,9 @@ abstract class OAuthQuotaProvider : QuotaProvider {
     protected abstract fun parseUsage(response: HttpResponse, credentials: ProviderCredentials, now: Instant): AgentQuota
     protected abstract suspend fun refresh(ctx: ProviderContext, credentials: ProviderCredentials): ProviderCredentials
 
+    protected open fun needsRefresh(credentials: ProviderCredentials, now: Instant): Boolean =
+        credentials.accessToken.reveal().isBlank() || credentials.expiresAt?.let { it <= now + 5.minutes } == true
+
     protected open fun missing(now: Instant) = authMissing(now)
     protected open fun usageFailure(response: HttpResponse, now: Instant): AgentQuota = when (response.code) {
         401 -> expired(now, "http_401")
@@ -39,8 +42,7 @@ abstract class OAuthQuotaProvider : QuotaProvider {
             val canRefresh = owned && credentials.refreshToken != null
             val expiresAt = credentials.expiresAt
             val expired = expiresAt != null && expiresAt <= now
-            val proactive = canRefresh && (credentials.accessToken.reveal().isBlank() ||
-                expiresAt?.let { it <= now + 5.minutes } == true)
+            val proactive = canRefresh && needsRefresh(credentials, now)
             if (!proactive && (expired || credentials.accessToken.reveal().isBlank())) {
                 return@withLock expired(now, if (owned) "invalid_grant" else "borrowed_token_expired")
             }
