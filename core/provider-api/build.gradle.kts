@@ -1,4 +1,7 @@
-plugins { id("aqw.jvm.library") }
+plugins {
+    id("aqw.jvm.library")
+    id("java-test-fixtures")
+}
 
 dependencies {
     api(project(":core:model"))
