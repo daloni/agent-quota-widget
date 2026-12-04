@@ -1,0 +1,24 @@
+{
+  "limits": [
+    {
+      "kind": "weekly_scoped",
+      "percent": 25,
+      "scope": {
+        "model": {
+          "id": "claude-fable",
+          "display_name": "Fable"
+        }
+      }
+    },
+    {
+      "kind": "weekly_scoped",
+      "percent": 12,
+      "scope": {
+        "model": {
+          "id": "all-models",
+          "display_name": "All models"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "access_token": "FAKE-new-access",
+  "refresh_token": "FAKE-new-refresh",
+  "expires_in": 28800,
+  "token_type": "Bearer"
+}

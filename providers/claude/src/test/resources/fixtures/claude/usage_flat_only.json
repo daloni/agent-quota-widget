@@ -1,0 +1,14 @@
+{
+  "five_hour": {
+    "utilization": 13,
+    "resets_at": "2026-12-04T19:00:00.000123+00:00"
+  },
+  "seven_day_oauth_apps": {
+    "utilization": 48,
+    "resets_at": "2026-12-04T19:00:00.000123+00:00"
+  },
+  "seven_day_sonnet": {
+    "utilization": 18,
+    "resets_at": "2026-12-04T19:00:00.000123+00:00"
+  }
+}

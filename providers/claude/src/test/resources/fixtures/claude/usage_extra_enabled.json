@@ -1,0 +1,8 @@
+{
+  "extra_usage": {
+    "is_enabled": true,
+    "monthly_limit": 20,
+    "used_credits": 5,
+    "currency": "USD"
+  }
+}
