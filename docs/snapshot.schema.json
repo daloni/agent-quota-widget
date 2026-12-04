@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/daloni/agent-quota-widget/docs/snapshot.schema.json",
+  "title": "agent-quota-widget snapshot",
+  "description": "Normalized quota snapshot published by aqw-collector (or produced on-device in direct mode). Contains NO secrets. The published payload is either a plain snapshot or an encrypted envelope whose decrypted plaintext is a plain snapshot. Readers MUST ignore unknown properties (forward compatibility); writers MUST NOT emit properties not defined here for a given schema_version.",
+  "oneOf": [
+    { "$ref": "#/$defs/snapshot" },
+    { "$ref": "#/$defs/envelope" }
+  ],
+  "$defs": {
+    "snapshot": {
+      "type": "object",
+      "required": ["schema_version", "generated_at", "source", "agents"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "generated_at": { "$ref": "#/$defs/timestamp" },
+        "source": { "$ref": "#/$defs/source" },
+        "agents": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/agent_quota" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "envelope": {
+      "description": "AES-256-GCM encrypted snapshot. Key: 32 random bytes shared via `aqw-collector pair`. AAD: UTF-8 bytes of 'aqw-snapshot-v1'. ciphertext includes the 16-byte GCM tag appended (javax.crypto default).",
+      "type": "object",
+      "required": ["aqw_envelope", "alg", "kid", "nonce", "ciphertext"],
+      "properties": {
+        "aqw_envelope": { "const": 1 },
+        "alg": { "const": "A256GCM" },
+        "kid": { "type": "string", "minLength": 1, "maxLength": 32, "description": "Key id, lets the phone detect a key rotation." },
+        "nonce": { "$ref": "#/$defs/b64url", "description": "12 random bytes, base64url without padding." },
+        "ciphertext": { "$ref": "#/$defs/b64url" }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": ["kind", "producer"],
+      "properties": {
+        "kind": { "enum": ["direct", "collector"] },
+        "producer": { "type": "string", "pattern": "^[a-z0-9-]+/[0-9A-Za-z.+-]+$", "examples": ["aqw-collector/0.1.0"] },
+        "host": { "type": ["string", "null"], "maxLength": 64, "description": "Optional user-chosen label. Never the real hostname unless the user sets it." },
+        "interval_seconds": { "type": ["integer", "null"], "minimum": 60, "description": "Producer refresh cadence; used by readers to compute staleness." }
+      },
+      "additionalProperties": true
+    },
+    "agent_quota": {
+      "type": "object",
+      "required": ["agent_id", "display_name", "status", "fetched_at"],
+      "properties": {
+        "agent_id": { "$ref": "#/$defs/agent_id" },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "plan": { "type": ["string", "null"], "maxLength": 64, "examples": ["max_20x", "pro", "plus"] },
+        "account": {
+          "type": ["object", "null"],
+          "required": ["label"],
+          "properties": { "label": { "type": "string", "maxLength": 64 } },
+          "additionalProperties": false,
+          "description": "User-chosen label or short hash. MUST NOT be an email unless the user opted in."
+        },
+        "status": { "$ref": "#/$defs/status" },
+        "windows": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/window" }
+        },
+        "credits": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/credits" }] },
+        "fetched_at": { "$ref": "#/$defs/timestamp" },
+        "error": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/error" }] }
+      },
+      "additionalProperties": true
+    },
+    "window": {
+      "type": "object",
+      "required": ["id", "kind", "label", "used_percent"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9:_-]{0,63}$", "examples": ["session", "weekly", "weekly:opus", "primary", "extra:codex-spark:secondary"] },
+        "kind": { "enum": ["session", "weekly", "weekly_scoped", "monthly", "other"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "used_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "resets_at": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/timestamp" }] },
+        "window_seconds": { "type": ["integer", "null"], "minimum": 1 },
+        "scope": { "type": ["string", "null"], "maxLength": 64 },
+        "limit_reached": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "credits": {
+      "type": "object",
+      "properties": {
+        "unlimited": { "type": ["boolean", "null"] },
+        "balance": { "type": ["number", "null"] },
+        "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+        "used": { "type": ["number", "null"] },
+        "limit": { "type": ["number", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-z0-9_:.-]{1,64}$", "examples": ["http_401", "invalid_grant", "borrowed_token_expired", "scope_missing", "keychain_denied", "rate_limited", "network", "parse", "no_limits"] },
+        "message": { "type": "string", "maxLength": 300 },
+        "retry_after": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/timestamp" }] }
+      },
+      "additionalProperties": true
+    },
+    "status": {
+      "enum": ["ok", "stale", "auth_missing", "auth_expired", "rate_limited", "error", "unknown"],
+      "description": "Readers must map unrecognized values to 'unknown'. Producers never emit 'stale' or 'unknown'."
+    },
+    "agent_id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$", "examples": ["claude", "codex", "opencode"] },
+    "timestamp": { "type": "string", "format": "date-time", "description": "RFC 3339 / ISO-8601 in UTC with 'Z', e.g. 2026-12-04T18:00:00Z" },
+    "b64url": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }
+  },
+  "examples": [
+    {
+      "schema_version": 1,
+      "generated_at": "2026-12-04T18:00:05Z",
+      "source": { "kind": "collector", "producer": "aqw-collector/0.1.0", "host": "mac", "interval_seconds": 600 },
+      "agents": [
+        {
+          "agent_id": "claude",
+          "display_name": "Claude Code",
+          "plan": "max_20x",
+          "status": "ok",
+          "fetched_at": "2026-12-04T18:00:03Z",
+          "windows": [
+            { "id": "session", "kind": "session", "label": "5h", "used_percent": 37, "resets_at": "2026-12-04T19:00:00Z", "window_seconds": 18000 },
+            { "id": "weekly", "kind": "weekly", "label": "Week", "used_percent": 61, "resets_at": "2026-12-09T08:00:00Z", "window_seconds": 604800 },
+            { "id": "weekly:opus", "kind": "weekly_scoped", "label": "Opus week", "used_percent": 12, "resets_at": "2026-12-09T08:00:00Z", "window_seconds": 604800, "scope": "Opus" }
+          ]
+        },
+        {
+          "agent_id": "codex",
+          "display_name": "Codex",
+          "plan": "pro",
+          "status": "auth_expired",
+          "fetched_at": "2026-12-04T18:00:04Z",
+          "windows": [],
+          "error": { "code": "borrowed_token_expired", "message": "Codex token expired. Run codex once on the Mac to refresh it." }
+        }
+      ]
+    }
+  ]
+}
