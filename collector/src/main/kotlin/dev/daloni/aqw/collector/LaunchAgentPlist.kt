@@ -4,7 +4,10 @@ import java.nio.file.Path
 
 internal const val LAUNCH_AGENT_LABEL = "dev.daloni.aqw.collector"
 
-internal fun launchAgentPlist(java: Path, jar: Path, log: Path, intervalSeconds: Long): String {
+internal fun launchAgentPlist(java: Path, jar: Path, log: Path, intervalSeconds: Long): String =
+    launchAgentPlist(listOf(java.toString(), "-jar", jar.toString(), "once"), log, intervalSeconds)
+
+internal fun launchAgentPlist(arguments: List<String>, log: Path, intervalSeconds: Long): String {
     require(intervalSeconds in 300..Int.MAX_VALUE)
     return """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -12,10 +15,7 @@ internal fun launchAgentPlist(java: Path, jar: Path, log: Path, intervalSeconds:
         <plist version="1.0"><dict>
           <key>Label</key><string>$LAUNCH_AGENT_LABEL</string>
           <key>ProgramArguments</key><array>
-            <string>${xml(java.toString())}</string>
-            <string>-jar</string>
-            <string>${xml(jar.toString())}</string>
-            <string>once</string>
+            ${arguments.joinToString("") { "<string>${xml(it)}</string>" }}
           </array>
           <key>StartInterval</key><integer>$intervalSeconds</integer>
           <key>RunAtLoad</key><true/>

@@ -1,9 +1,20 @@
 #!/bin/sh
 set -eu
-launcher_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-if [ -n "${JAVA_HOME:-}" ]; then
+
+launcher=$0
+while [ -L "$launcher" ]; do
+    target=$(readlink "$launcher")
+    case $target in
+        /*) launcher=$target ;;
+        *) launcher=$(dirname -- "$launcher")/$target ;;
+    esac
+done
+root=$(CDPATH= cd -- "$(dirname -- "$launcher")/.." && pwd -P)
+if [ -x "$root/runtime/bin/java" ]; then
+    java="$root/runtime/bin/java"
+elif [ -n "${JAVA_HOME:-}" ]; then
     java="$JAVA_HOME/bin/java"
 else
     java=java
 fi
-exec "$java" -jar "$launcher_dir/../lib/aqw-collector.jar" "$@"
+exec "$java" "-Duser.home=$HOME" -jar "$root/lib/aqw-collector.jar" "$@"

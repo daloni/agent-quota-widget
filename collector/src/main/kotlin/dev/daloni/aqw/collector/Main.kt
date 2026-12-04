@@ -37,7 +37,7 @@ fun main(args: Array<String>) {
     Root().subcommands(
         Once(runtime), Run(runtime), Doctor(runtime), Login(runtime), Pair(runtime),
         Sink().subcommands(Gist(runtime), Http(runtime), Ntfy(runtime)),
-        Install(runtime), Uninstall(runtime),
+        Install(runtime), Uninstall(runtime), Setup(runtime),
     ).main(args)
     // OkHttp keeps non-daemon threads alive for idle connections; exit explicitly so one-shot commands return.
     kotlin.system.exitProcess(0)
@@ -86,18 +86,22 @@ private class Login(private val runtime: CollectorRuntime) : CliktCommand(name =
 
     override fun run() = safely {
         if (agent != "claude") throw CliktError("Own sign-in is available for Claude.")
-        val login = ClaudePkceLogin(runtime.providerTransport)
-        val session = login.begin()
-        echo("Open this URL in your browser and copy the authorization code.")
-        echo(session.authorizeUrl)
-        val code = promptSecret("Paste the authorization code")
-        runtime.exclusive {
-            val credentials = runBlocking { login.exchange(session, code.reveal()) }
-            runtime.secrets.putOwned(agent, credentials)
-            runtime.resetQuota(AgentId(agent))
-        }
-        echo("Saved independent Claude credentials.")
+        loginClaude(runtime) { echo(it) }
     }
+}
+
+private fun loginClaude(runtime: CollectorRuntime, output: (String) -> Unit) {
+    val login = ClaudePkceLogin(runtime.providerTransport)
+    val session = login.begin()
+    output("Open this URL in your browser and copy the authorization code.")
+    output(session.authorizeUrl)
+    val code = promptSecret("Paste the authorization code")
+    runtime.exclusive {
+        val credentials = runBlocking { login.exchange(session, code.reveal()) }
+        runtime.secrets.putOwned("claude", credentials)
+        runtime.resetQuota(AgentId.CLAUDE)
+    }
+    output("Saved independent Claude credentials.")
 }
 
 private class Pair(private val runtime: CollectorRuntime) : CliktCommand(name = "pair") {
@@ -105,11 +109,14 @@ private class Pair(private val runtime: CollectorRuntime) : CliktCommand(name = 
     private val uriOnly by option("--uri-only").flag()
 
     override fun run() = safely {
-        val pairing = runtime.exclusive { runtime.pairing(rotate) }
-        val uri = pairing.format()
-        if (!uriOnly) echo(terminalQr(uri))
-        echo(uri)
+        showPairing(runtime, rotate, uriOnly) { echo(it) }
     }
+}
+
+private fun showPairing(runtime: CollectorRuntime, rotate: Boolean, uriOnly: Boolean, output: (String) -> Unit) {
+    val uri = runtime.exclusive { runtime.pairing(rotate) }.format()
+    if (!uriOnly) output(terminalQr(uri))
+    output(uri)
 }
 
 private class Gist(private val runtime: CollectorRuntime) : CliktCommand(name = "gist") {
@@ -118,19 +125,77 @@ private class Gist(private val runtime: CollectorRuntime) : CliktCommand(name = 
 
     override fun run() = safely {
         if (create == (gistId != null)) throw CliktError("Choose exactly one of --create or --id.")
-        runtime.exclusive {
-            val token = runtime.secrets.get("sink:gist") ?: promptSecret("Gist classic personal access token")
-            val id = gistId ?: runBlocking {
-                val snapshot = QuotaSnapshot(generatedAt = Clock.System.now(),
-                    source = SnapshotSource(SourceKind.COLLECTOR, "aqw-collector/0.1.0"), agents = emptyList())
-                GistSink(runtime.transport(SinkCoordinates.Gist("0")), token).create(SnapshotCodec.encode(snapshot))
-            }
-            SinkCoordinates.Gist(id)
-            runtime.secrets.put("sink:gist", token)
-            val config = runtime.config.read()
-            runtime.config.write(config.copy(sink = "gist", gistId = id, url = null, topic = null))
-        }
+        val token = runtime.secrets.get("sink:gist") ?: promptSecret("Gist classic personal access token")
+        runtime.configureGist(gistId, token)
         echo("Gist configured.")
+    }
+}
+
+private class Setup(private val runtime: CollectorRuntime) : CliktCommand(name = "setup") {
+    override fun run() = safely {
+        val console = System.console() ?: throw CliktError("Run setup in an interactive terminal.")
+        fun prompt(message: String): String =
+            console.readLine("%s ", message)?.trim()?.lowercase() ?: throw CliktError("Setup cancelled.")
+
+        echo("Check Claude and Codex credentials")
+        val sinkReachable = runtime.doctor { echo(it) }
+        echo(if (runtime.codexFilePresent()) "Codex auth.json was found." else "Codex auth.json was not found. Run codex login on this computer to add Codex.")
+        if (runtime.secrets.getOwned("claude") == null) {
+            echo("An independent Claude login lets the collector refresh its own session.")
+            if (prompt("Sign in with Claude now? [Y/n]") in setOf("", "y", "yes")) {
+                loginClaude(runtime) { echo(it) }
+            } else {
+                echo("You can sign in later with aqw-collector login claude.")
+            }
+        }
+
+        echo("GitHub Gist (recommended) relays encrypted quota snapshots between your computer and phone.")
+        echo("ntfy also relays encrypted snapshots and can be used without an account.")
+        when (chooseSetupSink(sinkReachable, ::prompt)) {
+            SetupSink.KEEP -> echo("Keeping the current destination.")
+            SetupSink.GIST -> {
+                echo("Create a classic GitHub token with Gist scope: $GIST_TOKEN_URL")
+                runtime.configureGist(null, promptSecret("Gist classic personal access token"))
+                echo("Gist configured.")
+            }
+            SetupSink.NTFY -> {
+                runtime.configureNtfy("https://ntfy.sh", "aqw-" + java.util.UUID.randomUUID(), null)
+                echo("ntfy configured with a random topic.")
+            }
+        }
+
+        echo("Install Agent Quota on Android. Open your phone camera or tap Scan QR in the app, then confirm the pairing link.")
+        echo("Keep this QR code and link private.")
+        showPairing(runtime, rotate = false, uriOnly = false) { echo(it) }
+
+        echo("Publishing the first snapshot.")
+        runtime.once(dryRun = false, print = false) { echo(it) }
+        echo("Snapshot published.")
+        if (isMac()) {
+            val interval = runtime.config.read().intervalSeconds
+            runtime.install(interval)
+            echo("LaunchAgent installed. It publishes every ${interval.seconds} while you are logged in.")
+        } else {
+            echo("For periodic updates, run aqw-collector run --interval 10m.")
+        }
+        echo("On Android, save the pairing and add Agent Quota from your launcher’s widget picker.")
+        echo("Commands: aqw-collector doctor, aqw-collector once, aqw-collector pair")
+    }
+}
+
+internal const val GIST_TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=aqw-collector"
+
+internal enum class SetupSink { KEEP, GIST, NTFY }
+
+internal fun chooseSetupSink(reachable: Boolean, prompt: (String) -> String): SetupSink {
+    if (reachable && prompt("Keep the current destination? [Y/n]") in setOf("", "y", "yes")) {
+        return SetupSink.KEEP
+    }
+    while (true) {
+        when (prompt("Choose a destination [1 = GitHub Gist (default), 2 = ntfy]")) {
+            "", "1", "gist" -> return SetupSink.GIST
+            "2", "ntfy" -> return SetupSink.NTFY
+        }
     }
 }
 
@@ -155,12 +220,8 @@ private class Ntfy(private val runtime: CollectorRuntime) : CliktCommand(name = 
     private val authenticate by option("--authenticate", help = "Prompt for a write token").flag()
 
     override fun run() = safely {
-        SinkCoordinates.Ntfy(server, topic)
         val token = if (authenticate) promptSecret("ntfy write token") else null
-        runtime.exclusive {
-            runtime.setSinkToken("ntfy", token)
-            runtime.config.write(runtime.config.read().copy(sink = "ntfy", server = server, topic = topic, gistId = null, url = null))
-        }
+        runtime.configureNtfy(server, topic, token)
         echo("ntfy sink configured. Pair the phone before publishing.")
     }
 }
@@ -252,7 +313,7 @@ internal class CollectorRuntime(
         )))
     }
 
-    fun doctor(output: (String) -> Unit) {
+    fun doctor(output: (String) -> Unit): Boolean {
         val now = Clock.System.now()
         registry.all.forEach { provider ->
             val location = runCatching { collector.locate(provider.id) }.getOrNull()
@@ -269,11 +330,38 @@ internal class CollectorRuntime(
         }
 
         val target = config.read().coordinates()
-        if (target == null) output("Sink: unconfigured")
-        else {
-            val reachable = runCatching { runBlocking { reader(target).read(null) } }.isSuccess
-            output(if (reachable) "Sink: reachable" else "Sink: read failed")
+        val reachable = target != null && isSinkReachable(target)
+        output(when {
+            target == null -> "Sink: unconfigured"
+            reachable -> "Sink: reachable"
+            else -> "Sink: read failed"
+        })
+        return reachable
+    }
+
+    fun codexFilePresent(): Boolean {
+        val directory = System.getenv("CODEX_HOME")?.takeIf(String::isNotBlank)?.let(Path::of) ?: home.resolve(".codex")
+        return Files.isRegularFile(directory.resolve("auth.json"))
+    }
+
+    private fun isSinkReachable(target: SinkCoordinates): Boolean = runCatching {
+        if (target is SinkCoordinates.Gist && secrets.get("sink:gist") == null) return false
+        runBlocking { reader(target).read(null) }
+    }.isSuccess
+
+    fun configureGist(gistId: String?, token: Secret) = exclusive {
+        val id = gistId ?: runBlocking {
+            GistSink(transport(SinkCoordinates.Gist("0")), token).create("{}".encodeToByteArray())
         }
+        SinkCoordinates.Gist(id)
+        setSinkToken("gist", token)
+        config.write(config.read().copy(sink = "gist", gistId = id, url = null, topic = null))
+    }
+
+    fun configureNtfy(server: String, topic: String, token: Secret?) = exclusive {
+        SinkCoordinates.Ntfy(server, topic)
+        setSinkToken("ntfy", token)
+        config.write(config.read().copy(sink = "ntfy", server = server, topic = topic, gistId = null, url = null))
     }
 
     fun pairing(rotate: Boolean): PairingUri {
@@ -337,7 +425,12 @@ internal class CollectorRuntime(
         require(isMac())
         val source = Path.of(CollectorRuntime::class.java.protectionDomain.codeSource.location.toURI())
         require(Files.isRegularFile(source))
-        val jar = home.resolve(".local/share/aqw-collector/aqw-collector.jar")
+        val installRoot = home.resolve(".local/share/aqw-collector")
+        val current = installRoot.resolve("current")
+        val launcher = current.resolve("bin/aqw-collector")
+        val installedJar = current.resolve("lib/aqw-collector.jar")
+        val useLauncher = Files.isExecutable(launcher) && Files.exists(installedJar) && Files.isSameFile(source, installedJar)
+        val jar = installRoot.resolve("aqw-collector.jar")
         val java = Path.of(System.getProperty("java.home"), "bin", "java")
         val log = home.resolve("Library/Logs/aqw-collector.log")
 
@@ -347,8 +440,15 @@ internal class CollectorRuntime(
             runner.run(listOf("/bin/launchctl", "bootout", "$domain/$LAUNCH_AGENT_LABEL"))
             Files.createDirectories(jar.parent)
             Files.createDirectories(log.parent)
-            Files.copy(source, jar, StandardCopyOption.REPLACE_EXISTING)
-            writePrivateFile(plist, launchAgentPlist(java, jar, log, seconds).encodeToByteArray())
+            val contents = if (useLauncher) {
+                launchAgentPlist(listOf(launcher.toString(), "once"), log, seconds)
+            } else {
+                if (!Files.exists(jar) || !Files.isSameFile(source, jar)) {
+                    Files.copy(source, jar, StandardCopyOption.REPLACE_EXISTING)
+                }
+                launchAgentPlist(java, jar, log, seconds)
+            }
+            writePrivateFile(plist, contents.encodeToByteArray())
             config.write(config.read().copy(intervalSeconds = seconds))
         }
         check(runner.run(listOf("/bin/launchctl", "bootstrap", domain, plist.toString())).code == 0)
