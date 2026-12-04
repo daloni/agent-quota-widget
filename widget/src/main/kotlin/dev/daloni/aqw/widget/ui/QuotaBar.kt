@@ -46,9 +46,13 @@ internal fun QuotaLine(bar: WidgetBar) {
         used >= 70 -> colors.tertiary
         else -> colors.primary
     }
-    Row(GlanceModifier.fillMaxWidth()) {
-        Text(bar.label, modifier = GlanceModifier.defaultWeight(),
+    // Label, bar and percent on one line so both windows fit in a 1-cell-high widget.
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(bar.label, modifier = GlanceModifier.width(26.dp),
             style = TextStyle(color = colors.onSurfaceVariant, fontSize = 9.sp), maxLines = 1)
-        Text(used?.let { "${it.roundToInt()}%" } ?: "—", style = TextStyle(color = color, fontSize = 9.sp), maxLines = 1)
+        LinearProgressIndicator((used?.toFloat() ?: 0f) / 100f,
+            modifier = GlanceModifier.defaultWeight().height(3.dp), color = color, backgroundColor = colors.surfaceVariant)
+        Text(used?.let { "${it.roundToInt()}%" } ?: "—", modifier = GlanceModifier.padding(start = 3.dp),
+            style = TextStyle(color = color, fontSize = 9.sp), maxLines = 1)
     }
 }

@@ -68,7 +68,7 @@ class QuotaGlanceWidget : GlanceAppWidget() {
                             if (row.badge != null) {
                                 Text(row.badge, style = TextStyle(color = GlanceTheme.colors.tertiary, fontSize = 9.sp), maxLines = 1)
                             }
-                            // Session (5h) and weekly windows side by side as label + percent, no bars, to fit 1 cell high.
+                            // Session (5h) and weekly windows as one-line rows (label, bar, percent) to fit 1 cell high.
                             row.bars.filterNot { it.scoped }.take(2).forEach { QuotaLine(it) }
                         }
                     }
