@@ -35,7 +35,7 @@ fun toWidgetState(
             if (selection?.contains(window.id) == false || (!config.showScoped && scoped)) return@mapNotNull null
             val expired = window.isExpired(now)
             WidgetBar(
-                window.label, window.usedPercent.takeUnless { expired },
+                window.label, window.usedPercent.takeUnless { expired }?.let { (100.0 - it).coerceIn(0.0, 100.0) },
                 window.resetsAt?.let { if (expired) "reset — ?" else "resets ${resetTime(it, now, zone, locale)}" },
                 stale || agent.status in setOf(QuotaStatus.AUTH_MISSING, QuotaStatus.AUTH_EXPIRED, QuotaStatus.UNKNOWN),
                 scoped,

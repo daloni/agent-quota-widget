@@ -16,29 +16,29 @@ import kotlin.math.roundToInt
 @Composable
 internal fun QuotaBar(bar: WidgetBar, compact: Boolean, showLabel: Boolean = true, large: Boolean = false) {
     val colors = GlanceTheme.colors
-    val used = bar.percent
+    val left = bar.remaining
     val color = when {
-        bar.dimmed || used == null -> colors.onSurfaceVariant
-        used >= 90 -> colors.error
-        used >= 70 -> colors.tertiary
+        bar.dimmed || left == null -> colors.onSurfaceVariant
+        left <= 10 -> colors.error
+        left <= 30 -> colors.tertiary
         else -> colors.primary
     }
     Column(GlanceModifier.fillMaxWidth().padding(bottom = if (compact) 2.dp else 4.dp)) {
         if (large) {
-            // Big layout: the header already says "% used", so show just the number, large and colored.
+            // Big layout: the header already says "% left", so show just the number, large and colored.
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Text(bar.label, modifier = GlanceModifier.defaultWeight(),
                     style = TextStyle(color = colors.onSurfaceVariant, fontSize = 12.sp), maxLines = 1)
-                Text(used?.let { "${it.roundToInt()}%" } ?: "—",
+                Text(left?.let { "${it.roundToInt()}%" } ?: "—",
                     style = TextStyle(color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold), maxLines = 1)
             }
             Spacer(GlanceModifier.height(3.dp))
         } else Row(GlanceModifier.fillMaxWidth()) {
             if (showLabel) Text(bar.label, modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = colors.onSurface, fontSize = 10.sp), maxLines = 1)
-            Text(used?.let { "${it.roundToInt()}% used" } ?: "—", style = TextStyle(color = color, fontSize = 10.sp), maxLines = 1)
+            Text(left?.let { "${it.roundToInt()}% left" } ?: "—", style = TextStyle(color = color, fontSize = 10.sp), maxLines = 1)
         }
-        LinearProgressIndicator((used?.toFloat() ?: 0f) / 100f,
+        LinearProgressIndicator((left?.toFloat() ?: 0f) / 100f,
             modifier = GlanceModifier.fillMaxWidth().height(if (large) 6.dp else 3.dp),
             color = color, backgroundColor = colors.surfaceVariant)
         if (large) Spacer(GlanceModifier.height(3.dp))
@@ -51,20 +51,20 @@ internal fun QuotaBar(bar: WidgetBar, compact: Boolean, showLabel: Boolean = tru
 @Composable
 internal fun QuotaLine(bar: WidgetBar) {
     val colors = GlanceTheme.colors
-    val used = bar.percent
+    val left = bar.remaining
     val color = when {
-        bar.dimmed || used == null -> colors.onSurfaceVariant
-        used >= 90 -> colors.error
-        used >= 70 -> colors.tertiary
+        bar.dimmed || left == null -> colors.onSurfaceVariant
+        left <= 10 -> colors.error
+        left <= 30 -> colors.tertiary
         else -> colors.primary
     }
     // Label, bar and percent on one line so both windows fit in a 1-cell-high widget.
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(bar.label, modifier = GlanceModifier.width(26.dp),
             style = TextStyle(color = colors.onSurfaceVariant, fontSize = 9.sp), maxLines = 1)
-        LinearProgressIndicator((used?.toFloat() ?: 0f) / 100f,
+        LinearProgressIndicator((left?.toFloat() ?: 0f) / 100f,
             modifier = GlanceModifier.defaultWeight().height(3.dp), color = color, backgroundColor = colors.surfaceVariant)
-        Text(used?.let { "${it.roundToInt()}% used" } ?: "—", modifier = GlanceModifier.padding(start = 3.dp),
+        Text(left?.let { "${it.roundToInt()}% left" } ?: "—", modifier = GlanceModifier.padding(start = 3.dp),
             style = TextStyle(color = color, fontSize = 9.sp), maxLines = 1)
     }
 }

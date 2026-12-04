@@ -77,12 +77,12 @@ class QuotaGlanceWidget : GlanceAppWidget() {
             } else {
                 val large = size.height >= LARGE_TEXT_MIN_HEIGHT
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (large) "% used · ${state.updatedText}" else state.updatedText, modifier = GlanceModifier.defaultWeight(),
+                    Text(if (large) "% left · ${state.updatedText}" else state.updatedText, modifier = GlanceModifier.defaultWeight(),
                         style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp), maxLines = 1)
                     Text("Refresh", modifier = GlanceModifier.clickable(actionRunCallback<RefreshAction>()).padding(horizontal = 4.dp),
                         style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 11.sp), maxLines = 1)
                 }
-                // Agents side by side; each bar shows "% used" and its absolute reset time.
+                // Agents side by side; each bar shows "% left" and its absolute reset time.
                 // With room to spare (2x2 and up) use bigger text and spread the bars over the full height.
                 Row(GlanceModifier.fillMaxWidth().defaultWeight().padding(top = 2.dp)) {
                     state.rows.take(3).forEach { row ->

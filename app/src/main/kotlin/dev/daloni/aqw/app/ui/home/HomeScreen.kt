@@ -68,19 +68,19 @@ internal fun HomeScreen(
 @Composable
 private fun UsageBar(bar: WidgetBar) {
     val palette = MaterialTheme.colorScheme
-    val percent = bar.percent
+    val left = bar.remaining
     val color = when {
-        bar.dimmed || percent == null -> palette.onSurfaceVariant
-        percent >= 90 -> palette.error
-        percent >= 70 -> palette.tertiary
+        bar.dimmed || left == null -> palette.onSurfaceVariant
+        left <= 10 -> palette.error
+        left <= 30 -> palette.tertiary
         else -> palette.primary
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Text(bar.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            Text(percent?.let { "${it.roundToInt()}%" } ?: "—", color = color, style = MaterialTheme.typography.labelMedium)
+            Text(left?.let { "${it.roundToInt()}% left" } ?: "—", color = color, style = MaterialTheme.typography.labelMedium)
         }
-        LinearProgressIndicator(progress = { (percent?.toFloat() ?: 0f) / 100f }, modifier = Modifier.fillMaxWidth(), color = color)
+        LinearProgressIndicator(progress = { (left?.toFloat() ?: 0f) / 100f }, modifier = Modifier.fillMaxWidth(), color = color)
         bar.resetText?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant) }
     }
 }

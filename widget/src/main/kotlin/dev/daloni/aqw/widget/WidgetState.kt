@@ -13,7 +13,8 @@ data class WidgetState(
 data class WidgetRow(val agentName: String, val badge: String?, val bars: List<WidgetBar>)
 data class WidgetBar(
     val label: String,
-    val percent: Double?,
+    /** Percentage of the window still available (100 - used). */
+    val remaining: Double?,
     val resetText: String?,
     val dimmed: Boolean,
     val scoped: Boolean,

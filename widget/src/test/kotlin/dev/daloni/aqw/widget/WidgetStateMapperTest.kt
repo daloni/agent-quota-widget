@@ -14,7 +14,7 @@ class WidgetStateMapperTest {
     fun mapsFreshAndAgedData() {
         val row = state(agent).rows.single()
         assertNull(row.badge)
-        assertEquals(37.0, row.bars.single().percent)
+        assertEquals(63.0, row.bars.single().remaining)
         assertEquals("resets 18:15", row.bars.single().resetText)
         val stale = state(agent.copy(fetchedAt = now - 60.minutes)).rows.single()
         assertEquals("Stale", stale.badge)
@@ -34,17 +34,17 @@ class WidgetStateMapperTest {
     fun keepsLastKnownBarsAndShowsErrorStates() {
         val auth = state(agent.copy(status = QuotaStatus.AUTH_EXPIRED)).rows.single()
         assertEquals("Re-auth", auth.badge)
-        assertEquals(37.0, auth.bars.single().percent)
+        assertEquals(63.0, auth.bars.single().remaining)
         assertTrue(auth.bars.single().dimmed)
         val limited = state(agent.copy(status = QuotaStatus.RATE_LIMITED)).rows.single()
         assertEquals("Rate limited", limited.badge)
-        assertEquals(37.0, limited.bars.single().percent)
+        assertEquals(63.0, limited.bars.single().remaining)
     }
 
     @Test
     fun expiredWindowShowsUnknownAndEmptyStateHasSetupText() {
         val expired = state(agent.copy(windows = listOf(window.copy(resetsAt = now - 1.minutes)))).rows.single().bars.single()
-        assertNull(expired.percent)
+        assertNull(expired.remaining)
         assertEquals("reset — ?", expired.resetText)
         assertEquals("Tap to set up", toWidgetState(null, now).emptyText)
     }
