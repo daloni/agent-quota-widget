@@ -64,3 +64,14 @@ class WidgetStateMapperTest {
     private fun snap(vararg agents: AgentQuota) =
         QuotaSnapshot(generatedAt = now, source = SnapshotSource(SourceKind.DIRECT, "aqw-android/0.1.0"), agents = agents.toList())
 }
+
+class QuotaLevelTest {
+    @Test
+    fun thresholds() {
+        assertEquals(QuotaLevel.PLENTY, QuotaLevel.of(31.0))
+        assertEquals(QuotaLevel.LOW, QuotaLevel.of(30.0))
+        assertEquals(QuotaLevel.LOW, QuotaLevel.of(11.0))
+        assertEquals(QuotaLevel.CRITICAL, QuotaLevel.of(10.0))
+        assertEquals(QuotaLevel.CRITICAL, QuotaLevel.of(0.0))
+    }
+}

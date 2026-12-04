@@ -10,6 +10,8 @@ import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.color.ColorProvider
+import dev.daloni.aqw.widget.QuotaLevel
 import dev.daloni.aqw.widget.WidgetBar
 import kotlin.math.roundToInt
 
@@ -19,9 +21,7 @@ internal fun QuotaBar(bar: WidgetBar, compact: Boolean, showLabel: Boolean = tru
     val left = bar.remaining
     val color = when {
         bar.dimmed || left == null -> colors.onSurfaceVariant
-        left <= 10 -> colors.error
-        left <= 30 -> colors.tertiary
-        else -> colors.primary
+        else -> QuotaLevel.of(left).let { ColorProvider(day = it.day, night = it.night) }
     }
     Column(GlanceModifier.fillMaxWidth().padding(bottom = if (compact) 2.dp else 4.dp)) {
         if (large) {
@@ -54,9 +54,7 @@ internal fun QuotaLine(bar: WidgetBar) {
     val left = bar.remaining
     val color = when {
         bar.dimmed || left == null -> colors.onSurfaceVariant
-        left <= 10 -> colors.error
-        left <= 30 -> colors.tertiary
-        else -> colors.primary
+        else -> QuotaLevel.of(left).let { ColorProvider(day = it.day, night = it.night) }
     }
     // Label, bar and percent on one line so both windows fit in a 1-cell-high widget.
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -14,6 +14,8 @@ import dev.daloni.aqw.app.data.AppSettings
 import dev.daloni.aqw.model.AgentId
 import dev.daloni.aqw.model.QuotaSnapshot
 import dev.daloni.aqw.provider.ProviderRegistry
+import androidx.compose.foundation.isSystemInDarkTheme
+import dev.daloni.aqw.widget.QuotaLevel
 import dev.daloni.aqw.widget.WidgetBar
 import dev.daloni.aqw.widget.WidgetState
 import kotlin.math.roundToInt
@@ -71,9 +73,7 @@ private fun UsageBar(bar: WidgetBar) {
     val left = bar.remaining
     val color = when {
         bar.dimmed || left == null -> palette.onSurfaceVariant
-        left <= 10 -> palette.error
-        left <= 30 -> palette.tertiary
-        else -> palette.primary
+        else -> QuotaLevel.of(left).let { if (isSystemInDarkTheme()) it.night else it.day }
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
