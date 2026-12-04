@@ -26,7 +26,7 @@ internal fun QuotaBar(bar: WidgetBar, compact: Boolean, showLabel: Boolean = tru
         Row(GlanceModifier.fillMaxWidth()) {
             if (showLabel) Text(bar.label, modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = colors.onSurface, fontSize = 10.sp), maxLines = 1)
-            Text(used?.let { "${it.roundToInt()}%" } ?: "—", style = TextStyle(color = color, fontSize = 10.sp), maxLines = 1)
+            Text(used?.let { "${it.roundToInt()}% used" } ?: "—", style = TextStyle(color = color, fontSize = 10.sp), maxLines = 1)
         }
         LinearProgressIndicator((used?.toFloat() ?: 0f) / 100f,
             modifier = GlanceModifier.fillMaxWidth().height(3.dp), color = color, backgroundColor = colors.surfaceVariant)
@@ -52,7 +52,7 @@ internal fun QuotaLine(bar: WidgetBar) {
             style = TextStyle(color = colors.onSurfaceVariant, fontSize = 9.sp), maxLines = 1)
         LinearProgressIndicator((used?.toFloat() ?: 0f) / 100f,
             modifier = GlanceModifier.defaultWeight().height(3.dp), color = color, backgroundColor = colors.surfaceVariant)
-        Text(used?.let { "${it.roundToInt()}%" } ?: "—", modifier = GlanceModifier.padding(start = 3.dp),
+        Text(used?.let { "${it.roundToInt()}% used" } ?: "—", modifier = GlanceModifier.padding(start = 3.dp),
             style = TextStyle(color = color, fontSize = 9.sp), maxLines = 1)
     }
 }

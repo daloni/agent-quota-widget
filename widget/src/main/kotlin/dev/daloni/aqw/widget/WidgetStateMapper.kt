@@ -4,12 +4,17 @@ import dev.daloni.aqw.model.*
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 fun toWidgetState(
     snapshot: QuotaSnapshot?,
     now: Instant,
     staleness: Duration? = null,
     config: WidgetConfig = WidgetConfig(),
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
 ): WidgetState {
     if (snapshot == null || snapshot.agents.isEmpty()) return WidgetState()
     val threshold = staleness ?: maxOf(1800L, (snapshot.source.intervalSeconds ?: 900L).coerceIn(60, Int.MAX_VALUE.toLong()) * 3).seconds
@@ -31,7 +36,7 @@ fun toWidgetState(
             val expired = window.isExpired(now)
             WidgetBar(
                 window.label, window.usedPercent.takeUnless { expired },
-                window.resetsAt?.let { if (expired) "reset — ?" else "resets in ${shortTime(it - now)}" },
+                window.resetsAt?.let { if (expired) "reset — ?" else "resets ${resetTime(it, now, zone, locale)}" },
                 stale || agent.status in setOf(QuotaStatus.AUTH_MISSING, QuotaStatus.AUTH_EXPIRED, QuotaStatus.UNKNOWN),
                 scoped,
             )
@@ -48,4 +53,16 @@ private fun shortTime(duration: Duration): String {
         minutes >= 60 -> "${minutes / 60} h"
         else -> "$minutes min"
     }
+}
+
+/** Absolute local reset time: "18:15" today, "Thu 16:00" within a week, "Thu 11 Dec 16:00" beyond. */
+private fun resetTime(at: Instant, now: Instant, zone: ZoneId, locale: Locale): String {
+    val target = java.time.Instant.ofEpochSecond(at.epochSeconds).atZone(zone)
+    val today = java.time.Instant.ofEpochSecond(now.epochSeconds).atZone(zone).toLocalDate()
+    val pattern = when {
+        target.toLocalDate() == today -> "HH:mm"
+        target.toLocalDate() < today.plusDays(7) -> "EEE HH:mm"
+        else -> "EEE d MMM HH:mm"
+    }
+    return target.format(DateTimeFormatter.ofPattern(pattern, locale))
 }

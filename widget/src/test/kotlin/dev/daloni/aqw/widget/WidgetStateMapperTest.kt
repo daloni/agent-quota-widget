@@ -15,10 +15,19 @@ class WidgetStateMapperTest {
         val row = state(agent).rows.single()
         assertNull(row.badge)
         assertEquals(37.0, row.bars.single().percent)
-        assertEquals("resets in 15 min", row.bars.single().resetText)
+        assertEquals("resets 18:15", row.bars.single().resetText)
         val stale = state(agent.copy(fetchedAt = now - 60.minutes)).rows.single()
         assertEquals("Stale", stale.badge)
         assertTrue(stale.bars.single().dimmed)
+    }
+
+    @Test
+    fun formatsResetTimesInLocalZone() {
+        val weekly = window.copy(id = "weekly", kind = WindowKind.WEEKLY, label = "Week", resetsAt = Instant.parse("2026-12-10T15:00:00Z"))
+        val far = window.copy(id = "far", kind = WindowKind.WEEKLY, label = "Week", resetsAt = Instant.parse("2026-12-20T15:00:00Z"))
+        val bars = toWidgetState(snap(agent.copy(windows = listOf(window, weekly, far))), now,
+            zone = java.time.ZoneId.of("Europe/Madrid"), locale = java.util.Locale.ENGLISH).rows.single().bars
+        assertEquals(listOf("resets 19:15", "resets Thu 16:00", "resets Sun 20 Dec 16:00"), bars.map { it.resetText })
     }
 
     @Test
@@ -50,7 +59,8 @@ class WidgetStateMapperTest {
         assertEquals(1, rows.first().bars.size)
     }
 
-    private fun state(vararg agents: AgentQuota) = toWidgetState(snap(*agents), now)
+    private fun state(vararg agents: AgentQuota) =
+        toWidgetState(snap(*agents), now, zone = java.time.ZoneOffset.UTC, locale = java.util.Locale.ENGLISH)
     private fun snap(vararg agents: AgentQuota) =
         QuotaSnapshot(generatedAt = now, source = SnapshotSource(SourceKind.DIRECT, "aqw-android/0.1.0"), agents = agents.toList())
 }

@@ -21,7 +21,6 @@ import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.*
-import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -80,20 +79,13 @@ class QuotaGlanceWidget : GlanceAppWidget() {
                     Text("Refresh", modifier = GlanceModifier.clickable(actionRunCallback<RefreshAction>()).padding(horizontal = 4.dp),
                         style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 11.sp), maxLines = 1)
                 }
-                if (size == MEDIUM) {
-                    Row(GlanceModifier.fillMaxWidth()) {
-                        state.rows.take(3).forEach { row ->
-                            Column(GlanceModifier.defaultWeight().padding(end = 4.dp)) {
-                                RowTitle(row)
-                                row.bars.filterNot { it.scoped }.take(2).forEach { QuotaBar(it, compact = true) }
-                            }
-                        }
-                    }
-                } else {
-                    LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                        state.rows.forEach { row ->
-                            item { RowTitle(row) }
-                            row.bars.forEach { bar -> item { QuotaBar(bar, compact = false) } }
+                // Agents side by side; each bar shows "% used" and its absolute reset time.
+                Row(GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
+                    state.rows.take(3).forEach { row ->
+                        Column(GlanceModifier.defaultWeight().padding(end = 6.dp)) {
+                            RowTitle(row)
+                            val bars = if (size == LARGE) row.bars else row.bars.filterNot { it.scoped }.take(2)
+                            bars.forEach { QuotaBar(it, compact = false) }
                         }
                     }
                 }
