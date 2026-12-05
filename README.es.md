@@ -15,7 +15,9 @@ Consulta las cuotas de tus suscripciones de Claude Code y OpenAI Codex en la pan
    curl -fsSL https://raw.githubusercontent.com/daloni/agent-quota-widget/main/scripts/install-collector.sh | bash
    ```
 
-3. **Empareja y añade el widget.** Abre Agent Quota y elige **Conectar con el Mac (recomendado)** → **Escanear QR**. También puedes usar la cámara del móvil o pegar el enlace `aqw://pair`. Pulsa **Save collector** y luego **Añadir widget** si aparece. Si no, mantén pulsada la pantalla de inicio, abre **Widgets** y añade **Agent Quota**.
+   **¿Por qué un token de GitHub?** El Mac y el móvil no se comunican directamente. Por defecto, el recolector sube una instantánea cifrada a un Gist secreto de tu cuenta de GitHub y el móvil la descarga de ahí. `setup` muestra un enlace que ya marca solo el permiso `gist` ([crear token](https://github.com/settings/tokens/new?scopes=gist&description=aqw-collector)); pégalo cuando lo pida (no se verá al escribir). El token se queda en el Llavero de tu Mac. Si prefieres no usar GitHub, elige **ntfy** en `setup` (no necesita cuenta).
+
+3. **Empareja y añade el widget.** Abre Agent Quota y elige **Conectar con el Mac (recomendado)** → **Escanear QR**. También puedes pegar el enlace `aqw://pair` que muestra `setup`. Pulsa **Save collector** y luego **Añadir widget** si aparece. Si no, mantén pulsada la pantalla de inicio, abre **Widgets** y añade **Agent Quota**.
 
 ## Modo directo (sin Mac)
 

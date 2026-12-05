@@ -15,7 +15,9 @@ See your Claude Code and OpenAI Codex subscription quotas on your Android home s
    curl -fsSL https://raw.githubusercontent.com/daloni/agent-quota-widget/main/scripts/install-collector.sh | bash
    ```
 
-3. **Pair and add the widget.** Open Agent Quota and choose **Connect to your Mac (recommended)** → **Scan QR**. You can also use your phone camera or paste the `aqw://pair` link. Tap **Save collector**, then **Add widget** if available. Otherwise, touch and hold your home screen, open **Widgets**, and add **Agent Quota**.
+   **Why a GitHub token?** The Mac and the phone never talk to each other directly. By default the collector uploads an encrypted snapshot to a secret Gist in your GitHub account, and the phone downloads it from there. `setup` opens a link that pre-selects only the `gist` scope ([create token](https://github.com/settings/tokens/new?scopes=gist&description=aqw-collector)); paste it at the hidden prompt. The token stays in your Mac's Keychain. If you prefer not to use GitHub, choose **ntfy** in `setup` (no account needed).
+
+3. **Pair and add the widget.** Open Agent Quota and choose **Connect to your Mac (recommended)** → **Scan QR**. You can also paste the `aqw://pair` link that `setup` prints. Tap **Save collector**, then **Add widget** if available. Otherwise, touch and hold your home screen, open **Widgets**, and add **Agent Quota**.
 
 ## Direct mode (no Mac)
 
